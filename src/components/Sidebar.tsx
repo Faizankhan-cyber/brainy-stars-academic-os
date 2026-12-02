@@ -77,7 +77,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeNav, onNavigate, isOpen,
               {section.items.map(item => {
                 const active = activeNav === item.nav;
                 const Icon = item.icon;
-                return <button key={item.nav} aria-current={active ? 'page' : undefined} onClick={() => { onNavigate(item.nav); onToggle(); }} className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-5 transition ${active ? 'bg-[#59ab42] font-semibold text-white shadow-sm' : 'text-white/90 hover:bg-white/10'}`}>
+                return <button key={item.nav} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.nav)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-5 transition ${active ? 'bg-[#59ab42] font-semibold text-white shadow-sm' : 'text-white/90 hover:bg-white/10'}`}>
                   <Icon className="h-[18px] w-[18px] shrink-0" /><span>{item.label}</span>
                 </button>;
               })}
@@ -90,6 +90,5 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeNav, onNavigate, isOpen,
         <div className="min-w-0"><p className="truncate text-sm font-semibold text-white">Academic In-Charge</p><p className="mt-1 truncate text-xs text-white/70">Brainy Stars School</p></div>
       </div>
     </aside>
-    {!isOpen && <button aria-label="Open sidebar navigation" onClick={onToggle} className="fixed left-3 top-3 z-30 hidden rounded-lg bg-[#512064] p-2 text-white shadow-md lg:block"><ChevronRight className="h-5 w-5" /></button>}
   </>
 );

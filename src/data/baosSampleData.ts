@@ -20,7 +20,7 @@ import {
 
 export const BRANCHES: Branch[] = [
   { code: 'JAY', name: 'BNR (Jayanagar) Branch', location: '4th Block, Jayanagar, Bengaluru', studentCount: 420, facultyCount: 3, principal: 'Mrs. Shabana Parveen (M.Ed, AMI Diploma)' },
-  { code: 'KOR', name: 'Kormangala Branch (KMR)', location: '5th Block, Koramangala, Bengaluru', studentCount: 185, facultyCount: 3, principal: 'Sr. Fatima Zahra (Montessori Master Coach)' },
+  { code: 'KOR', name: 'Koramangala Branch (KMR)', location: '5th Block, Koramangala, Bengaluru', studentCount: 185, facultyCount: 3, principal: 'Sr. Fatima Zahra (Montessori Master Coach)' },
 ];
 
 /* 

@@ -90,6 +90,9 @@ interface SchoolContextType {
   toggleLeadershipAction: (actionId: string) => void;
   addLeadershipAction: (action: LeadershipActionItem) => void;
   addParentCommunication: (comm: ParentCommunication) => void;
+  updateSyllabusChapters: (id: string, delta: number, lastLessonLogged?: string) => void;
+  addPTMRecord: (record: PTMRecord) => void;
+  togglePTMStatus: (id: string) => void;
 }
 
 function usePersistedDemoState<T>(key: string, initialValue: T) {
@@ -364,6 +367,36 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setParentCommunications((prev) => [comm, ...prev]);
   };
 
+  const updateSyllabusChapters = (id: string, delta: number, lastLessonLogged?: string) => {
+    setSyllabusProgress((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const nextCompleted = Math.max(0, Math.min(item.totalChapters, item.completedChapters + delta));
+        const pct = nextCompleted / Math.max(1, item.totalChapters);
+        const status: SyllabusProgress['status'] =
+          pct >= 0.8 ? 'Ahead of Schedule' : pct >= 0.55 ? 'On Track' : 'Delayed';
+        return {
+          ...item,
+          completedChapters: nextCompleted,
+          status,
+          lastLessonLogged: lastLessonLogged ?? item.lastLessonLogged,
+        };
+      })
+    );
+  };
+
+  const addPTMRecord = (record: PTMRecord) => {
+    setPtmRecords((prev) => [record, ...prev]);
+  };
+
+  const togglePTMStatus = (id: string) => {
+    setPtmRecords((prev) =>
+      prev.map((p) =>
+        p.id === id ? { ...p, status: p.status === 'Completed' ? 'Scheduled' : 'Completed' } : p
+      )
+    );
+  };
+
   const value = useMemo(
     () => ({
       academicYear,
@@ -410,6 +443,9 @@ export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleLeadershipAction,
       addLeadershipAction,
       addParentCommunication,
+      updateSyllabusChapters,
+      addPTMRecord,
+      togglePTMStatus,
     }),
     [
       academicYear,

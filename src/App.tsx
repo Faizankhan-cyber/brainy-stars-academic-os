@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { NavItemId } from './types/baos';
 import { SchoolProvider, useSchool } from './context/SchoolContext';
 import { Header } from './components/Header';
@@ -39,20 +39,59 @@ import { PendingActionsFollowUp } from './components/leadership/PendingActionsFo
 // Settings
 import { SettingsView } from './components/settings/SettingsView';
 
+const VALID_NAVS = new Set<NavItemId>([
+  'home',
+  'operations-teachers', 'operations-attendance', 'operations-timetable', 'operations-substitution',
+  'operations-daily-report', 'operations-daily-ops', 'operations-branch',
+  'coaching-observations', 'coaching-plans', 'coaching-performance', 'coaching-academy',
+  'academics-progress', 'academics-assessments', 'academics-syllabus', 'academics-interventions',
+  'academics-grade9', 'academics-grade10', 'academics-rrr',
+  'parents-ptm', 'parents-communication', 'parents-concerns',
+  'leadership-executive', 'leadership-branch', 'leadership-review', 'leadership-actions',
+  'settings',
+]);
+
+function readNavFromHash(): NavItemId {
+  if (typeof window === 'undefined') return 'home';
+  const raw = window.location.hash.replace(/^#\/?/, '') as NavItemId;
+  return VALID_NAVS.has(raw) ? raw : 'home';
+}
+
 const AppContent: React.FC = () => {
-  const [activeNav, setActiveNav] = useState<NavItemId>('home');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const { currentBranch, academicYear } = useSchool();
+  const [activeNav, setActiveNav] = useState<NavItemId>(readNavFromHash);
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
+  const { currentBranch } = useSchool();
+
+  const navigate = useCallback((nav: NavItemId) => {
+    setActiveNav(nav);
+    if (typeof window !== 'undefined') {
+      const targetHash = `#${nav}`;
+      if (window.location.hash !== targetHash) {
+        window.location.hash = targetHash;
+      }
+      if (window.innerWidth < 1024) {
+        setIsSidebarOpen(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setActiveNav(readNavFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const renderActiveView = () => {
     switch (activeNav) {
-      case 'home': return <HomeDashboard onNavigate={setActiveNav} />;
+      case 'home': return <HomeDashboard onNavigate={navigate} />;
       case 'operations-teachers': return <TeacherMasterDatabase />;
       case 'operations-attendance': return <TeacherAttendanceView />;
       case 'operations-timetable': return <TimetableManagement currentBranch={currentBranch} />;
       case 'operations-substitution': return <SubstitutionEngine />;
       case 'operations-daily-report': return <DailyAcademicReportView />;
-      case 'operations-daily-ops': return <DailyOperationsHub onNavigate={setActiveNav} />;
+      case 'operations-daily-ops': return <DailyOperationsHub onNavigate={navigate} />;
       case 'operations-branch': return <BranchOperationsView currentBranch={currentBranch} />;
       case 'coaching-observations': return <ClassroomObservationTracker currentBranch={currentBranch} />;
       case 'coaching-plans': return <TeacherCoachingPlans currentBranch={currentBranch} />;
@@ -73,7 +112,7 @@ const AppContent: React.FC = () => {
       case 'leadership-review': return <AcademicReview currentBranch={currentBranch} />;
       case 'leadership-actions': return <PendingActionsFollowUp currentBranch={currentBranch} />;
       case 'settings': return <SettingsView />;
-      default: return <HomeDashboard onNavigate={setActiveNav} />;
+      default: return <HomeDashboard onNavigate={navigate} />;
     }
   };
 
@@ -81,10 +120,7 @@ const AppContent: React.FC = () => {
     <div className="flex min-h-screen w-full min-w-0 flex-col overflow-x-hidden bg-[#faf7fb] font-sans text-[#302a35]">
       <Sidebar
         activeNav={activeNav}
-        onNavigate={(nav) => {
-          setActiveNav(nav);
-          setIsSidebarOpen(false);
-        }}
+        onNavigate={navigate}
         isOpen={isSidebarOpen}
         onToggle={() => setIsSidebarOpen((open) => !open)}
       />
@@ -92,6 +128,7 @@ const AppContent: React.FC = () => {
       <div className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300 ${isSidebarOpen ? 'lg:ml-[285px]' : 'lg:ml-0'}`}>
         <Header
           activeNav={activeNav}
+          onNavigate={navigate}
           onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
           isSidebarOpen={isSidebarOpen}
         />
