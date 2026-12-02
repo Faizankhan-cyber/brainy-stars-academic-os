@@ -124,8 +124,8 @@ export const Header: React.FC<HeaderProps> = ({
   ]);
 
   return (
-    <header className="relative z-30 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#eae4ed] bg-white px-3 py-2 md:flex-nowrap md:gap-3 md:px-[22px] md:py-0">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+    <header className="relative z-30 flex min-h-16 shrink-0 flex-col gap-2 border-b border-[#eae4ed] bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-0 md:px-[22px]">
+      <div className="flex min-w-0 w-full items-center gap-2.5 sm:w-auto sm:flex-1 sm:gap-3">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -134,22 +134,22 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="hidden items-center gap-1.5 text-xs font-semibold uppercase tracking-[.08em] text-[#6d6175] sm:flex">
             <span>{meta.section}</span>
             <span className="text-[#b9acbf]">/</span>
             <span className="truncate">{meta.title}</span>
           </div>
-          <h1 className="truncate text-base font-bold leading-6 tracking-[-.02em] text-[#302a35] sm:text-xl sm:leading-7 md:text-2xl">
+          <h1 className="truncate text-lg font-bold leading-6 tracking-[-.02em] text-[#302a35] sm:text-xl sm:leading-7 md:text-2xl">
             {meta.title}
           </h1>
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-2.5">
         <label
           htmlFor="header-branch-select"
-          className="flex h-9 max-w-[155px] items-center gap-1.5 rounded-[8px] border border-[#e8e1eb] bg-white px-2.5 text-xs text-[#302a35] sm:max-w-[235px] sm:gap-2 sm:px-3 sm:text-sm"
+          className="flex h-9 min-w-0 flex-1 items-center gap-1.5 rounded-[8px] border border-[#e8e1eb] bg-white px-2.5 text-xs text-[#302a35] sm:flex-initial sm:max-w-[235px] sm:gap-2 sm:px-3 sm:text-sm"
         >
           <Building2 className="h-4 w-4 shrink-0 text-[#59ab42]" />
           <select
@@ -189,6 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#817687]" />
         </label>
 
+        <div className="flex items-center gap-2 shrink-0">
         <div className="relative">
           <button
             type="button"
@@ -272,6 +273,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
           )}
+        </div>
         </div>
       </div>
     </header>
