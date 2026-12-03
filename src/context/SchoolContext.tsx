@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo, useEffect, useRef } from 'react';
 import { readDemoValue, writeDemoValue } from '../lib/demoPersistence';
+import { supabase } from '../lib/supabase';
 import {
   BranchCode,
   Branch,
@@ -95,11 +96,33 @@ interface SchoolContextType {
   togglePTMStatus: (id: string) => void;
 }
 
-function usePersistedDemoState<T>(key: string, initialValue: T) {
+interface PersistedStateOptions<T> {
+  key: string;
+  demoInitialValue: T;
+  liveInitialValue: T;
+  isLiveMode: boolean;
+  initialRemoteState?: Record<string, unknown>;
+  userId?: string | null;
+}
+
+function useWorkspaceState<T>({
+  key,
+  demoInitialValue,
+  liveInitialValue,
+  isLiveMode,
+  initialRemoteState,
+  userId,
+}: PersistedStateOptions<T>) {
   const [state, setState] = useState<T>(() => {
-    if (typeof window === 'undefined') return initialValue;
+    if (isLiveMode) {
+      if (initialRemoteState && key in initialRemoteState) {
+        return initialRemoteState[key] as T;
+      }
+      return liveInitialValue;
+    }
+    if (typeof window === 'undefined') return demoInitialValue;
     try {
-      const stored = readDemoValue(window.localStorage, key, initialValue);
+      const stored = readDemoValue(window.localStorage, key, demoInitialValue);
       // Keep legacy demo data from removed campuses out of the active two-branch workspace.
       if (Array.isArray(stored)) {
         return stored.filter((item) => !item || typeof item !== 'object' ||
@@ -107,43 +130,84 @@ function usePersistedDemoState<T>(key: string, initialValue: T) {
       }
       if (key === 'currentBranch' && (stored === 'HBR' || stored === 'HUB')) return 'ALL' as T;
       return stored;
-    } catch { return initialValue; }
+    } catch { return demoInitialValue; }
   });
+
+  const isFirstRender = useRef(true);
+
   useEffect(() => {
+    if (isLiveMode) {
+      if (isFirstRender.current) {
+        isFirstRender.current = false;
+        return;
+      }
+      if (!supabase) return;
+      supabase
+        .from('bsaos_workspace_state')
+        .upsert(
+          {
+            state_key: key,
+            payload: state,
+            updated_by: userId ?? null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'state_key' }
+        )
+        .then(({ error }) => {
+          if (error) console.error(`Failed to persist "${key}" to Supabase:`, error.message);
+        });
+      return;
+    }
     if (typeof window === 'undefined') return;
     try { writeDemoValue(window.localStorage, key, state); }
     catch { /* Browser storage may be disabled; keep the current session usable. */ }
-  }, [key, state]);
+  }, [key, state, isLiveMode, userId]);
+
   return [state, setState] as const;
 }
 
 const SchoolContext = createContext<SchoolContextType | undefined>(undefined);
 
-export const SchoolProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // 1. Configurable School Environment Parameters
-  const [academicYear, setAcademicYear] = usePersistedDemoState<string>('academicYear', '2026-2027');
-  const [term, setTerm] = usePersistedDemoState<'Term 1' | 'Term 2'>('term', 'Term 1');
-  const [selectedDate, setSelectedDate] = usePersistedDemoState<string>('selectedDate', '2026-10-16');
-  const [currentBranch, setCurrentBranch] = usePersistedDemoState<BranchCode | 'ALL'>('currentBranch', 'ALL');
+interface SchoolProviderProps {
+  children: React.ReactNode;
+  isLiveMode?: boolean;
+  initialRemoteState?: Record<string, unknown>;
+  userId?: string | null;
+}
 
-  // 2. Central unified demonstration state
+export const SchoolProvider: React.FC<SchoolProviderProps> = ({
+  children,
+  isLiveMode = false,
+  initialRemoteState,
+  userId = null,
+}) => {
+  const opts = { isLiveMode, initialRemoteState, userId };
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  // 1. Configurable School Environment Parameters
+  const [academicYear, setAcademicYear] = useWorkspaceState<string>({ ...opts, key: 'academicYear', demoInitialValue: '2026-2027', liveInitialValue: '2026-2027' });
+  const [term, setTerm] = useWorkspaceState<'Term 1' | 'Term 2'>({ ...opts, key: 'term', demoInitialValue: 'Term 1', liveInitialValue: 'Term 1' });
+  const [selectedDate, setSelectedDate] = useWorkspaceState<string>({ ...opts, key: 'selectedDate', demoInitialValue: '2026-10-16', liveInitialValue: todayIso });
+  const [currentBranch, setCurrentBranch] = useWorkspaceState<BranchCode | 'ALL'>({ ...opts, key: 'currentBranch', demoInitialValue: 'ALL', liveInitialValue: 'ALL' });
+
+  // 2. Central unified state (empty in live mode until real records are added, sample data in demo mode)
   const [branches] = useState<Branch[]>(BRANCHES);
-  const [teachers, setTeachers] = usePersistedDemoState<Teacher[]>('teachers', INITIAL_TEACHERS);
-  const [teacherAttendance, setTeacherAttendance] = usePersistedDemoState<TeacherAttendance[]>('teacherAttendance', INITIAL_TEACHER_ATTENDANCE);
-  const [substitutionRequests, setSubstitutionRequests] = usePersistedDemoState<SubstitutionRequest[]>('substitutionRequests', INITIAL_SUBSTITUTIONS);
-  const [dailyAcademicReports, setDailyAcademicReports] = usePersistedDemoState<DailyAcademicReport[]>('dailyAcademicReports', INITIAL_DAILY_REPORTS);
-  const [classroomObservations, setClassroomObservations] = usePersistedDemoState<ClassroomObservation[]>('classroomObservations', INITIAL_OBSERVATIONS);
-  const [coachingPlans, setCoachingPlans] = usePersistedDemoState<CoachingPlan[]>('coachingPlans', INITIAL_COACHING_PLANS);
-  const [trainingAcademySessions, setTrainingAcademySessions] = usePersistedDemoState<TrainingAcademySession[]>('trainingAcademySessions', INITIAL_TRAINING_ACADEMY);
-  const [syllabusProgress, setSyllabusProgress] = usePersistedDemoState<SyllabusProgress[]>('syllabusProgress', INITIAL_SYLLABUS_PROGRESS);
-  const [studentInterventions, setStudentInterventions] = usePersistedDemoState<StudentIntervention[]>('studentInterventions', INITIAL_STUDENT_INTERVENTIONS);
-  const [supportSessions, setSupportSessions] = usePersistedDemoState<SupportSession[]>('supportSessions', INITIAL_SUPPORT_SESSIONS);
-  const [rrrSessions, setRRRSessions] = usePersistedDemoState<RRRSession[]>('rrrSessions', INITIAL_RRR_SESSIONS);
-  const [ptmRecords, setPtmRecords] = usePersistedDemoState<PTMRecord[]>('ptmRecords', INITIAL_PTM_RECORDS);
-  const [parentCommunications, setParentCommunications] = usePersistedDemoState<ParentCommunication[]>('parentCommunications', INITIAL_PARENT_COMMUNICATIONS);
-  const [parentConcerns, setParentConcerns] = usePersistedDemoState<ParentConcern[]>('parentConcerns', INITIAL_PARENT_CONCERNS);
-  const [leadershipActionItems, setLeadershipActionItems] = usePersistedDemoState<LeadershipActionItem[]>('leadershipActionItems', INITIAL_ACTION_ITEMS);
-  const [recentActivities, setRecentActivities] = usePersistedDemoState('recentActivities', INITIAL_RECENT_ACTIVITIES);
+  const [teachers, setTeachers] = useWorkspaceState<Teacher[]>({ ...opts, key: 'teachers', demoInitialValue: INITIAL_TEACHERS, liveInitialValue: [] });
+  const [teacherAttendance, setTeacherAttendance] = useWorkspaceState<TeacherAttendance[]>({ ...opts, key: 'teacherAttendance', demoInitialValue: INITIAL_TEACHER_ATTENDANCE, liveInitialValue: [] });
+  const [substitutionRequests, setSubstitutionRequests] = useWorkspaceState<SubstitutionRequest[]>({ ...opts, key: 'substitutionRequests', demoInitialValue: INITIAL_SUBSTITUTIONS, liveInitialValue: [] });
+  const [dailyAcademicReports, setDailyAcademicReports] = useWorkspaceState<DailyAcademicReport[]>({ ...opts, key: 'dailyAcademicReports', demoInitialValue: INITIAL_DAILY_REPORTS, liveInitialValue: [] });
+  const [classroomObservations, setClassroomObservations] = useWorkspaceState<ClassroomObservation[]>({ ...opts, key: 'classroomObservations', demoInitialValue: INITIAL_OBSERVATIONS, liveInitialValue: [] });
+  const [coachingPlans, setCoachingPlans] = useWorkspaceState<CoachingPlan[]>({ ...opts, key: 'coachingPlans', demoInitialValue: INITIAL_COACHING_PLANS, liveInitialValue: [] });
+  const [trainingAcademySessions] = useWorkspaceState<TrainingAcademySession[]>({ ...opts, key: 'trainingAcademySessions', demoInitialValue: INITIAL_TRAINING_ACADEMY, liveInitialValue: [] });
+  const [syllabusProgress, setSyllabusProgress] = useWorkspaceState<SyllabusProgress[]>({ ...opts, key: 'syllabusProgress', demoInitialValue: INITIAL_SYLLABUS_PROGRESS, liveInitialValue: [] });
+  const [studentInterventions, setStudentInterventions] = useWorkspaceState<StudentIntervention[]>({ ...opts, key: 'studentInterventions', demoInitialValue: INITIAL_STUDENT_INTERVENTIONS, liveInitialValue: [] });
+  const [supportSessions] = useWorkspaceState<SupportSession[]>({ ...opts, key: 'supportSessions', demoInitialValue: INITIAL_SUPPORT_SESSIONS, liveInitialValue: [] });
+  const [rrrSessions] = useWorkspaceState<RRRSession[]>({ ...opts, key: 'rrrSessions', demoInitialValue: INITIAL_RRR_SESSIONS, liveInitialValue: [] });
+  const [ptmRecords, setPtmRecords] = useWorkspaceState<PTMRecord[]>({ ...opts, key: 'ptmRecords', demoInitialValue: INITIAL_PTM_RECORDS, liveInitialValue: [] });
+  const [parentCommunications, setParentCommunications] = useWorkspaceState<ParentCommunication[]>({ ...opts, key: 'parentCommunications', demoInitialValue: INITIAL_PARENT_COMMUNICATIONS, liveInitialValue: [] });
+  const [parentConcerns, setParentConcerns] = useWorkspaceState<ParentConcern[]>({ ...opts, key: 'parentConcerns', demoInitialValue: INITIAL_PARENT_CONCERNS, liveInitialValue: [] });
+  const [leadershipActionItems, setLeadershipActionItems] = useWorkspaceState<LeadershipActionItem[]>({ ...opts, key: 'leadershipActionItems', demoInitialValue: INITIAL_ACTION_ITEMS, liveInitialValue: [] });
+  const [recentActivities, setRecentActivities] = useWorkspaceState<typeof INITIAL_RECENT_ACTIVITIES>({ ...opts, key: 'recentActivities', demoInitialValue: INITIAL_RECENT_ACTIVITIES, liveInitialValue: [] });
 
   // Handlers
   const addTeacher = (teacher: Teacher) => {

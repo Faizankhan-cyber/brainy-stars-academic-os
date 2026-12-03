@@ -8,6 +8,8 @@ interface HeaderProps {
   onNavigate: (nav: NavItemId) => void;
   onToggleSidebar: () => void;
   isSidebarOpen: boolean;
+  userEmail?: string | null;
+  onSignOut?: () => void;
 }
 
 const META: Record<NavItemId, { section: string; title: string }> = {
@@ -45,6 +47,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigate,
   onToggleSidebar,
   isSidebarOpen,
+  userEmail,
+  onSignOut,
 }) => {
   const {
     academicYear,
@@ -260,17 +264,34 @@ export const Header: React.FC<HeaderProps> = ({
             AT
           </button>
           {profileOpen && (
-            <div className="absolute right-0 top-11 z-50 w-52 rounded-lg border border-[#e8e1eb] bg-white p-3.5 shadow-lg">
+            <div className="absolute right-0 top-11 z-50 w-56 rounded-lg border border-[#e8e1eb] bg-white p-3.5 shadow-lg">
               <p className="text-sm font-bold text-[#302a35]">Arshiya Tabasum</p>
               <p className="mt-1 text-xs text-[#817687]">Academic In-Charge</p>
               <p className="mt-0.5 text-xs text-[#817687]">Brainy Stars School</p>
-              <button
-                type="button"
-                onClick={() => setProfileOpen(false)}
-                className="mt-3 w-full rounded-md bg-[#f4ebf7] py-1.5 text-xs font-semibold text-[#4f1f63]"
-              >
-                Close
-              </button>
+              {userEmail && (
+                <p className="mt-1.5 truncate text-[11px] font-medium text-[#512064]">{userEmail}</p>
+              )}
+              <div className="mt-3 flex gap-2">
+                {onSignOut && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onSignOut();
+                    }}
+                    className="flex-1 rounded-md bg-[#512064] py-1.5 text-xs font-semibold text-white hover:bg-[#421750]"
+                  >
+                    Sign Out
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex-1 rounded-md bg-[#f4ebf7] py-1.5 text-xs font-semibold text-[#4f1f63]"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           )}
         </div>
