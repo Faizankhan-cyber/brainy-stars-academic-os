@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Bell, Building2, ChevronDown, Menu } from 'lucide-react';
 import { NavItemId, BranchCode } from '../types/baos';
 import { useSchool } from '../context/SchoolContext';
+import { supabase } from '../lib/supabase';
 
 interface HeaderProps {
   activeNav: NavItemId;
@@ -63,6 +64,23 @@ export const Header: React.FC<HeaderProps> = ({
   } = useSchool();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [pwStatus, setPwStatus] = useState<string | null>(null);
+
+  const handleSetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!supabase || newPassword.length < 6) {
+      setPwStatus('Password must be at least 6 characters.');
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      setPwStatus(error.message);
+    } else {
+      setPwStatus('Password saved!');
+      setNewPassword('');
+    }
+  };
 
   const meta = META[activeNav] ?? META.home;
 
@@ -270,6 +288,34 @@ export const Header: React.FC<HeaderProps> = ({
               <p className="mt-0.5 text-xs text-[#817687]">Brainy Stars School</p>
               {userEmail && (
                 <p className="mt-1.5 truncate text-[11px] font-medium text-[#512064]">{userEmail}</p>
+              )}
+              {onSignOut && supabase && (
+                <form onSubmit={handleSetPassword} className="mt-3 border-t border-[#f0ebf2] pt-2.5">
+                  <label htmlFor="profile-new-password" className="block text-[11px] font-semibold text-[#6d6175]">
+                    Set / Update Password
+                  </label>
+                  <div className="mt-1 flex gap-1.5">
+                    <input
+                      id="profile-new-password"
+                      name="newPassword"
+                      type="password"
+                      minLength={6}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Min 6 chars"
+                      className="min-w-0 flex-1 rounded-md border border-[#e8e1eb] px-2 py-1 text-xs outline-none focus:border-[#512064]"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-md bg-[#59ab42] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#4c9638]"
+                    >
+                      Save
+                    </button>
+                  </div>
+                  {pwStatus && (
+                    <p className="mt-1 text-[11px] font-medium text-[#4f1f63]">{pwStatus}</p>
+                  )}
+                </form>
               )}
               <div className="mt-3 flex gap-2">
                 {onSignOut && (
