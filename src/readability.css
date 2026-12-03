@@ -1,23 +1,65 @@
-
-/* Readability refresh: accessible default sizing across all BSAOS modules. */
-html { font-size: 16px; }
-body { font-size: 16px; line-height: 1.55; }
-button, input, select, textarea { font-size: 15px; }
-input, select, textarea { min-height: 42px; }
-th, td { font-size: 14px; line-height: 1.45; }
-.text-xs { font-size: 14px !important; line-height: 1.45 !important; }
-.text-sm { font-size: 15px !important; line-height: 1.5 !important; }
-/* Prototype used arbitrary 6–13px Tailwind sizes; raise these where classes survive compilation. */
-.text-\[6px\], .text-\[7px\], .text-\[8px\], .text-\[9px\],
-.text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\] {
-  font-size: 14px !important;
-  line-height: 1.45 !important;
+/* Unified typography scale across all BSAOS modules. */
+html {
+  font-size: 16px;
 }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+
+body {
+  font-size: 0.875rem; /* 14px uniform base */
+  line-height: 1.5;
+}
+
+main h2 {
+  font-size: 1.25rem; /* 20px consistent section heading */
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+main h3 {
+  font-size: 1rem; /* 16px consistent card heading */
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+input,
+select,
+textarea {
+  font-size: 0.875rem;
+  min-height: 36px;
+}
+
+th {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+td {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Keep tiny prototype badges readable without inflating them to body size. */
+.text-\[6px\],
+.text-\[7px\],
+.text-\[8px\],
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.75rem !important;
+  line-height: 1.35 !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 3px solid #59ab42;
   outline-offset: 2px;
 }
+
 @media (max-width: 640px) {
-  body { font-size: 16px; }
-  th, td { padding: 10px 8px; }
+  th,
+  td {
+    padding: 10px 8px;
+  }
 }
