@@ -5,16 +5,18 @@ BSAOS is an academic operations interface for Brainy Stars Holistic Montessori i
 - Live demo: https://bsaos.vercel.app/
 - Repository: https://github.com/Faizankhan-cyber/brainy-stars-academic-os
 
-> **Demo-only status:** The deployed site currently uses fictional demonstration records and browser-memory state. Changes reset on refresh. It is not connected to a production database, authentication provider, or live school records. Do not enter real student, parent, or staff information.
+> **Current stage (Pre-production / Phase 5 stabilization):** The deployed application uses fictional demonstration datasets by default (`src/data/baosSampleData.ts`), while Supabase Auth, PostgreSQL workspace persistence (`db/supabase_setup.sql`), and a normalized initial schema (`db/migrations/0001_initial_schema.sql`) are implemented for controlled testing and readiness validation. Do not enter real student, parent, or staff records until Phase 5 sign-off is complete.
 
 ## Current architecture
 
-- React 18, TypeScript, Vite, and Tailwind CSS.
-- A central `SchoolContext` holds the demo datasets in React state.
-- `src/data/baosSampleData.ts` contains fictional branch, teacher, attendance, substitution, and academic records.
-- Branch import normalization is isolated in `src/lib/branches.ts`; legacy `BNR` normalizes to canonical `JAY`.
-- Vitest covers branch normalization and substitution eligibility rules.
-- GitHub Actions runs tests, TypeScript validation, and a Vite production build. Vercel is linked to the GitHub `main` branch.
+- **Frontend:** React 18, TypeScript, Vite, and Tailwind CSS.
+- **State & Demo Data:** `SchoolContext` manages workspace state, backed by fictional branch, teacher, attendance, substitution, and academic records in `src/data/baosSampleData.ts`.
+- **Supabase & PostgreSQL Layer:** `src/lib/supabase.ts` integrates Supabase Auth and workspace persistence; `db/supabase_setup.sql` defines an invite-only `authorized_users` allowlist, `bsaos_workspace_state`, and strict Row-Level Security (RLS) policies. `db/migrations/0001_initial_schema.sql` defines the 11-table relational schema.
+- **Branch Normalization:** Isolated in `src/lib/branches.ts`; legacy `BNR` normalizes to canonical `JAY` (`JAY`, `HBR`, `KOR`, `HUB`).
+- **Security Headers:** Configured in `vercel.json` (CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `X-Robots-Tag: noindex, nofollow, noarchive`) and validated via `npm run validate:config`.
+- **CI/CD & Backups:**
+  - `.github/workflows/ci.yml` runs Vitest unit tests (`npm test`), Vercel security header validation (`npm run validate:config`), TypeScript typechecking (`npm run lint`), Vite production build (`npm run build`), and a disposable **PostgreSQL 16** migration smoke test.
+  - `.github/workflows/supabase-backup.yml` provides a scheduled daily `pg_dump` backup workflow (gated by `ENABLE_SUPABASE_BACKUP`).
 
 ## Modules
 
@@ -48,6 +50,7 @@ Validation commands:
 
 ```bash
 npm test
+npm run validate:config
 npm run lint
 npm run build
 ```
@@ -56,20 +59,19 @@ npm run build
 
 ## Production-readiness blockers
 
-This repository is not yet ready for real data. Before importing real school records, the project needs:
+See [docs/PHASE5_READINESS.md](docs/PHASE5_READINESS.md) for the full acceptance checklist. Before importing real school records, the project needs:
 
-- Reviewed PostgreSQL schema and migration files, followed by explicitly authorized migrations.
-- Authenticated server-side APIs and role/branch-level authorization; public sign-up must remain disabled.
-- Durable database-backed persistence, server-side input validation, and audit logging.
+- Reviewed PostgreSQL schema and migration execution against the approved production database.
+- Verified invite-only authentication, role/branch-level authorization, and disabled public sign-up.
+- Durable database-backed persistence across all operational modules, server-side input validation, and audit logging.
 - Import mapping, validation, duplicate detection, preview, and rollback for real data.
-- Verified backups and a tested restore procedure.
+- Verified backups (`supabase-backup.yml`) and a tested restore procedure.
 - End-to-end tests of key workflows and a production smoke test after an approved deployment.
 - A confirmed data dictionary, branch mappings, access roles, and data ownership decisions.
 
 ## Safety boundaries used during development
 
-- All app records remain fictional demo data until the owner supplies and approves the real-data transfer process.
-- No Neon SQL or migration has been executed as part of the current development stage.
-- No live Google Sheets or Drive records have been read or modified.
-- No paid services, trials, billing, or DNS changes have been initiated.
-- CI validates code but does not deploy or access a database. GitHub-to-Vercel integration may automatically deploy commits pushed to `main`.
+- All default app records remain fictional demo data until the owner supplies and approves the real-data transfer process.
+- The CI PostgreSQL migration smoke test runs only against a disposable CI database container, never production.
+- No live Google Sheets or Drive records are read or modified.
+- No paid services, trials, billing, or DNS changes are initiated by CI.
